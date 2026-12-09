@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Broke Degen Tap — $BROKE</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <script src="https://unpkg.com/@tonconnect/ui@2/dist/tonconnect-ui.min.js"></script>
   <style>
     :root { --bg: #0b132b; --card: #1c2541; --accent: #ffcc00; --accent2: #00b4d8; --text: #ffffff; --muted: #94a3b8; }
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
@@ -36,6 +37,9 @@
     .wallet-copy { background: #0f172a; padding: 10px; border-radius: 10px; font-family: monospace; font-size: 12px; word-break: break-all; color: var(--accent2); margin: 10px 0; border: 1px dashed var(--accent2); user-select: text; }
     input { width: 100%; padding: 12px; border-radius: 10px; border: 1px solid #475569; background: #0f172a; color: #fff; font-size: 14px; margin: 8px 0 12px; user-select: text; }
     #payStep { display: none; }
+    details { margin: 6px 0 12px; }
+    summary { font-size: 13px; color: var(--muted); cursor: pointer; padding: 6px 0; }
+    #payStatus { color: var(--accent); font-weight: 700; min-height: 18px; }
   </style>
 </head>
 <body>
@@ -66,17 +70,22 @@
       <h2>🎉 Unlock 1 $BROKE NFT</h2>
       <p>1. Paste the TON wallet address that should receive your NFT:</p>
       <input type="text" id="playerWallet" placeholder="UQ..." />
-      <button class="btn btn-claim" id="startBtn">Get payment details</button>
+      <button class="btn btn-claim" id="startBtn">Continue</button>
 
       <div id="payStep">
-        <p>2. Send <strong id="feeText">0.5</strong> TON to the treasury (it goes into buying $BROKE). <strong>You must include the comment below</strong>, or we can't match your payment:</p>
-        <div class="wallet-copy" id="treasuryWallet"></div>
-        <div class="wallet-copy" id="payCode"></div>
-        <button class="btn btn-secondary" onclick="copyText('treasuryWallet')">📋 Copy address</button>
-        <button class="btn btn-secondary" onclick="copyText('payCode')">📋 Copy comment</button>
-        <a id="payLink"><button class="btn btn-secondary">Open in wallet app</button></a>
-        <p>3. After sending, wait about 30 seconds and tap verify:</p>
-        <button class="btn btn-claim" id="verifyBtn">✅ I've paid — verify</button>
+        <p>2. Pay the <strong id="feeText">0.5</strong> GRAM (TON) fee. It goes into buying $BROKE.</p>
+        <button class="btn btn-claim" id="payBtn">💳 Pay with wallet</button>
+        <p id="payStatus"></p>
+
+        <details>
+          <summary>Wallet won't connect? Pay by hand</summary>
+          <p>Send the fee to this address. <strong>You must include the comment</strong>, or we can't match your payment:</p>
+          <div class="wallet-copy" id="treasuryWallet"></div>
+          <div class="wallet-copy" id="payCode"></div>
+          <button class="btn btn-secondary" onclick="copyText('treasuryWallet')">📋 Copy address</button>
+          <button class="btn btn-secondary" onclick="copyText('payCode')">📋 Copy comment</button>
+          <button class="btn btn-claim" id="verifyBtn">✅ I've paid — verify</button>
+        </details>
       </div>
       <button class="btn btn-secondary" onclick="closeModal()">Close</button>
     </div>
@@ -84,10 +93,12 @@
 
   <script>
     const API_URL = 'https://broke-degen-api.mg8nzn27d7.workers.dev';
+    const MANIFEST_URL = 'https://brokedegenhq.github.io/broke-degen-tap/tonconnect-manifest.json';
 
     const tg = window.Telegram && window.Telegram.WebApp;
     const initData = tg ? tg.initData : '';
     let score = 0, energy = 1000, max = 1000, goal = 5000, pending = 0, busy = false;
+    let claim = null, wantPay = false, polling = false;
 
     function showMsg(msg) { tg && tg.showAlert ? tg.showAlert(msg) : alert(msg); }
 
@@ -185,29 +196,100 @@
       showMsg('Copied!');
     }
 
+    function setStatus(t) { document.getElementById('payStatus').textContent = t; }
+
+    // ---------- TON Connect ----------
+    let tcui = null;
+    try {
+      tcui = new TON_CONNECT_UI.TonConnectUI({
+        manifestUrl: MANIFEST_URL,
+        actionsConfiguration: { twaReturnUrl: 'https://t.me/BrokeDegenTap_bot' },
+      });
+      tcui.onStatusChange((w) => {
+        if (w && wantPay) { wantPay = false; doPay(); }
+      });
+    } catch (e) { tcui = null; }
+
+    // Builds the payment comment in the format wallets send on-chain
+    function commentPayload(text) {
+      const t = new TextEncoder().encode(text);
+      const cell = new Uint8Array(6 + t.length);
+      cell[0] = 0;
+      cell[1] = (4 + t.length) * 2;
+      cell.set(t, 6);
+      const head = [0xb5, 0xee, 0x9c, 0x72, 1, 1, 1, 1, 0, cell.length, 0];
+      const boc = new Uint8Array(head.length + cell.length);
+      boc.set(head);
+      boc.set(cell, head.length);
+      let s = '';
+      boc.forEach((b) => { s += String.fromCharCode(b); });
+      return btoa(s);
+    }
+
     document.getElementById('startBtn').addEventListener('click', async () => {
       const wallet = document.getElementById('playerWallet').value.trim();
       try {
-        const r = await api('/api/claim/start', { wallet });
-        const ton = Number(r.feeNano) / 1e9;
-        document.getElementById('feeText').textContent = ton;
-        document.getElementById('treasuryWallet').textContent = r.treasury;
-        document.getElementById('payCode').textContent = r.code;
-        document.getElementById('payLink').href = `ton://transfer/${r.treasury}?amount=${r.feeNano}&text=${r.code}`;
+        claim = await api('/api/claim/start', { wallet });
+        document.getElementById('feeText').textContent = Number(claim.feeNano) / 1e9;
+        document.getElementById('treasuryWallet').textContent = claim.treasury;
+        document.getElementById('payCode').textContent = claim.code;
         document.getElementById('payStep').style.display = 'block';
+        setStatus('');
       } catch (e) { showMsg(e.message); }
     });
+
+    document.getElementById('payBtn').addEventListener('click', () => {
+      if (!claim) return;
+      if (!tcui) { showMsg('Wallet connect did not load. Open "Pay by hand" below.'); return; }
+      if (tcui.connected) { doPay(); }
+      else { wantPay = true; tcui.openModal(); }
+    });
+
+    async function doPay() {
+      try {
+        setStatus('Confirm the payment in your wallet...');
+        await tcui.sendTransaction({
+          validUntil: Math.floor(Date.now() / 1000) + 600,
+          messages: [{
+            address: claim.treasury,
+            amount: String(claim.feeNano),
+            payload: commentPayload(claim.code),
+          }],
+        });
+        setStatus('Payment sent. Checking the blockchain...');
+        pollVerify();
+      } catch (e) {
+        setStatus('');
+        showMsg('Payment was not sent. You can try again.');
+      }
+    }
+
+    async function pollVerify() {
+      if (polling) return;
+      polling = true;
+      for (let i = 0; i < 20; i++) {
+        await new Promise((r) => setTimeout(r, 6000));
+        try {
+          const r = await api('/api/claim/verify');
+          if (r.paid) { polling = false; return finishPaid(); }
+        } catch (e) { /* try again */ }
+      }
+      polling = false;
+      setStatus('Still waiting. Tap "I\'ve paid — verify" under Pay by hand in a minute.');
+    }
+
+    async function finishPaid() {
+      try { applyServer(await api('/api/state')); } catch (e) {}
+      setStatus('');
+      closeModal();
+      showMsg('Payment confirmed! Your NFT will be sent to your wallet shortly.');
+    }
 
     document.getElementById('verifyBtn').addEventListener('click', async () => {
       try {
         const r = await api('/api/claim/verify');
-        if (r.paid) {
-          applyServer(await api('/api/state'));
-          closeModal();
-          showMsg('Payment confirmed! Your NFT will be sent to your wallet shortly.');
-        } else {
-          showMsg("Payment not found yet. Make sure you included the comment, wait a minute, and try again.");
-        }
+        if (r.paid) { finishPaid(); }
+        else { showMsg("Payment not found yet. Make sure you included the comment, wait a minute, and try again."); }
       } catch (e) { showMsg(e.message); }
     });
 
