@@ -73,7 +73,7 @@
       <button class="btn btn-claim" id="startBtn">Continue</button>
 
       <div id="payStep">
-        <p>2. Pay the <strong id="feeText">0.5</strong> GRAM (TON) fee. It goes into buying $BROKE.</p>
+        <p>2. Pay the <strong id="feeText">1</strong> GRAM (TON) fee. It covers your NFT, and the rest goes into buying $BROKE.</p>
         <button class="btn btn-claim" id="payBtn">💳 Pay with wallet</button>
         <p id="payStatus"></p>
 
@@ -284,6 +284,24 @@
       closeModal();
       showMsg('Payment confirmed! Your NFT will be sent to your wallet shortly.');
     }
+
+    // Re-check a pending payment whenever the game opens or comes back into view.
+    // Wallets often send players away and the page reloads, so this catches it.
+    let lastCheck = 0;
+    async function checkPending() {
+      if (!initData || polling || Date.now() - lastCheck < 5000) return;
+      lastCheck = Date.now();
+      try {
+        const r = await api('/api/claim/verify');
+        if (r.paid) finishPaid();
+      } catch (e) { /* no pending claim, or still waiting */ }
+    }
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') checkPending();
+    });
+    window.addEventListener('focus', checkPending);
+    if (tg && tg.onEvent) tg.onEvent('activated', checkPending);
+    window.addEventListener('load', () => setTimeout(checkPending, 1500));
 
     document.getElementById('verifyBtn').addEventListener('click', async () => {
       try {
