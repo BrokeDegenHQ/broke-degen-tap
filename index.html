@@ -4,167 +4,56 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Broke Degen Tap — $BROKE</title>
-  <script src="https://telegram.org"></script>
+  <script>
+    var s = document.createElement('script');
+    s.src = 'https://' + 'telegram.org/js/telegram-web-app.js';
+    document.head.appendChild(s);
+  </script>
   <style>
-    :root {
-      --bg: #0b132b;
-      --card: #1c2541;
-      --accent: #ffcc00;
-      --accent2: #00b4d8;
-      --text: #ffffff;
-      --muted: #94a3b8;
-    }
+    :root { --bg: #0b132b; --card: #1c2541; --accent: #ffcc00; --accent2: #00b4d8; --text: #ffffff; --muted: #94a3b8; }
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
-    body {
-      margin: 0;
-      padding: 16px;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background: radial-gradient(circle at top, #1d3557 0%, var(--bg) 75%);
-      color: var(--text);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      min-height: 100vh;
-      overflow-x: hidden;
-    }
-    .header {
-      width: 100%;
-      max-width: 420px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      background: rgba(28, 37, 65, 0.85);
-      padding: 10px 14px;
-      border-radius: 14px;
-      border: 1px solid rgba(255,255,255,0.08);
-      margin-bottom: 16px;
-    }
+    body { margin: 0; padding: 16px; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: radial-gradient(circle at top, #1d3557 0%, var(--bg) 75%); color: var(--text); display: flex; flex-direction: column; align-items: center; min-height: 100vh; overflow-x: hidden; }
+    .header { width: 100%; max-width: 420px; display: flex; justify-content: space-between; align-items: center; background: rgba(28, 37, 65, 0.85); padding: 10px 14px; border-radius: 14px; border: 1px solid rgba(255,255,255,0.08); margin-bottom: 16px; }
     .user-badge { font-weight: 700; font-size: 14px; color: var(--accent2); }
     .goal-badge { font-size: 12px; color: var(--muted); }
     .score-box { text-align: center; margin: 10px 0 18px; }
     .score-label { font-size: 13px; letter-spacing: 1px; color: var(--muted); text-transform: uppercase; }
-    .score {
-      font-size: 48px;
-      font-weight: 900;
-      color: var(--accent);
-      text-shadow: 0 4px 18px rgba(255, 204, 0, 0.35);
-      line-height: 1.1;
-    }
-    .tap-zone {
-      position: relative;
-      width: 240px;
-      height: 240px;
-      border-radius: 50%;
-      background: radial-gradient(circle, #0096c7 0%, #023e8a 100%);
-      border: 6px solid var(--accent);
-      box-shadow: 0 0 35px rgba(0, 180, 216, 0.45);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-      transition: transform 0.06s ease;
-      margin: 8px 0 22px;
-    }
+    .score { font-size: 48px; font-weight: 900; color: var(--accent); text-shadow: 0 4px 18px rgba(255, 204, 0, 0.35); line-height: 1.1; }
+    .tap-zone { position: relative; width: 240px; height: 240px; border-radius: 50%; background: radial-gradient(circle, #0096c7 0%, #023e8a 100%); border: 6px solid var(--accent); box-shadow: 0 0 35px rgba(0, 180, 216, 0.45); display: flex; align-items: center; justify-content: center; cursor: pointer; transition: transform 0.06s ease; margin: 8px 0 22px; }
     .tap-zone:active { transform: scale(0.94); }
-    .tap-zone img {
-      width: 88%;
-      height: 88%;
-      object-fit: cover;
-      border-radius: 50%;
-      pointer-events: none;
-    }
+    .tap-zone img { width: 88%; height: 88%; object-fit: cover; border-radius: 50%; pointer-events: none; }
     .fallback-emoji { font-size: 95px; display: none; }
-    .float-num {
-      position: fixed;
-      font-weight: 900;
-      font-size: 24px;
-      color: var(--accent);
-      pointer-events: none;
-      animation: floatUp 0.8s ease-out forwards;
-      text-shadow: 0 2px 6px rgba(0,0,0,0.6);
-    }
-    @keyframes floatUp {
-      0% { opacity: 1; transform: translateY(0) scale(1); }
-      100% { opacity: 0; transform: translateY(-75px) scale(1.2); }
-    }
+    .float-num { position: fixed; font-weight: 900; font-size: 24px; color: var(--accent); pointer-events: none; animation: floatUp 0.8s ease-out forwards; text-shadow: 0 2px 6px rgba(0,0,0,0.6); }
+    @keyframes floatUp { 0% { opacity: 1; transform: translateY(0) scale(1); } 100% { opacity: 0; transform: translateY(-75px) scale(1.2); } }
     .energy-wrap { width: 100%; max-width: 420px; margin-bottom: 18px; }
     .energy-top { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 6px; font-weight: 600; }
     .bar-bg { width: 100%; height: 12px; background: #1e293b; border-radius: 999px; overflow: hidden; }
     .bar-fill { height: 100%; width: 100%; background: linear-gradient(90deg, #00b4d8, #ffcc00); transition: width 0.2s; }
-    .btn {
-      width: 100%;
-      max-width: 420px;
-      padding: 15px;
-      border: none;
-      border-radius: 14px;
-      font-size: 16px;
-      font-weight: 800;
-      cursor: pointer;
-      margin-bottom: 10px;
-    }
+    .btn { width: 100%; max-width: 420px; padding: 15px; border: none; border-radius: 14px; font-size: 16px; font-weight: 800; cursor: pointer; margin-bottom: 10px; }
     .btn-claim { background: var(--accent); color: #0b132b; }
     .btn-claim:disabled { background: #334155; color: #94a3b8; cursor: not-allowed; }
     .btn-secondary { background: var(--card); color: var(--text); border: 1px solid rgba(255,255,255,0.12); font-size: 14px; }
-    .modal {
-      display: none;
-      position: fixed;
-      inset: 0;
-      background: rgba(5, 10, 24, 0.92);
-      padding: 20px;
-      align-items: center;
-      justify-content: center;
-      z-index: 99;
-    }
-    .modal-card {
-      background: var(--card);
-      width: 100%;
-      max-width: 400px;
-      border-radius: 18px;
-      padding: 20px;
-      border: 1px solid rgba(255,255,255,0.12);
-    }
+    .modal { display: none; position: fixed; inset: 0; background: rgba(5, 10, 24, 0.92); padding: 20px; align-items: center; justify-content: center; z-index: 99; }
+    .modal-card { background: var(--card); width: 100%; max-width: 400px; border-radius: 18px; padding: 20px; border: 1px solid rgba(255,255,255,0.12); }
     .modal-card h2 { margin: 0 0 8px; color: var(--accent); font-size: 20px; }
     .modal-card p { font-size: 13px; color: #cbd5e1; line-height: 1.45; }
-    .wallet-copy {
-      background: #0f172a;
-      padding: 10px;
-      border-radius: 10px;
-      font-family: monospace;
-      font-size: 12px;
-      word-break: break-all;
-      color: var(--accent2);
-      margin: 10px 0;
-      border: 1px dashed var(--accent2);
-    }
-    input {
-      width: 100%;
-      padding: 12px;
-      border-radius: 10px;
-      border: 1px solid #475569;
-      background: #0f172a;
-      color: #fff;
-      font-size: 14px;
-      margin: 8px 0 12px;
-    }
+    .wallet-copy { background: #0f172a; padding: 10px; border-radius: 10px; font-family: monospace; font-size: 12px; word-break: break-all; color: var(--accent2); margin: 10px 0; border: 1px dashed var(--accent2); }
+    input { width: 100%; padding: 12px; border-radius: 10px; border: 1px solid #475569; background: #0f172a; color: #fff; font-size: 14px; margin: 8px 0 12px; }
   </style>
 </head>
 <body>
-
   <div class="header">
     <div class="user-badge" id="username">@BrokeDegen</div>
     <div class="goal-badge">Goal: 5,000 Moths = 1 NFT</div>
   </div>
-
   <div class="score-box">
     <div class="score-label">Moths Farmed</div>
     <div class="score" id="score">0</div>
   </div>
-
   <div class="tap-zone" id="tapZone">
-    <img src="mascot.png" alt="Broke Degen Mascot" onerror="this.style.display='none'; document.getElementById('fallback').style.display='block';" />
+    <img src="IMG_3754.jpeg" alt="Broke Degen Mascot" onerror="this.style.display='none'; document.getElementById('fallback').style.display='block';" />
     <div class="fallback-emoji" id="fallback">🐶</div>
   </div>
-
   <div class="energy-wrap">
     <div class="energy-top">
       <span>⚡ Energy</span>
@@ -172,11 +61,8 @@
     </div>
     <div class="bar-bg"><div class="bar-fill" id="energyBar"></div></div>
   </div>
-
   <button class="btn btn-claim" id="claimBtn" disabled>Reach 5,000 Moths to Claim $BROKE NFT</button>
   <button class="btn btn-secondary" id="inviteBtn">📢 Invite Friends (+500 Moths)</button>
-
-  <!-- Claim Modal -->
   <div class="modal" id="claimModal">
     <div class="modal-card">
       <h2>🎉 Unlock 1 $BROKE NFT</h2>
@@ -189,27 +75,33 @@
       <button class="btn btn-secondary" onclick="closeModal()">Cancel</button>
     </div>
   </div>
-
   <script>
-    const tg = window.Telegram.WebApp;
-    tg.expand();
-    tg.ready();
-
     const GOAL = 5000;
     const MAX_ENERGY = 1000;
     let score = parseInt(localStorage.getItem('bdc_score') || '0', 10);
     let energy = parseInt(localStorage.getItem('bdc_energy') || '1000', 10);
-
-    if (tg.initDataUnsafe && tg.initDataUnsafe.user) {
-      const u = tg.initDataUnsafe.user;
-      document.getElementById('username').textContent = u.username ? '@' + u.username : u.first_name;
+    window.addEventListener('load', () => {
+      if (window.Telegram && window.Telegram.WebApp) {
+        const tg = window.Telegram.WebApp;
+        tg.expand();
+        tg.ready();
+        if (tg.initDataUnsafe && tg.initDataUnsafe.user) {
+          const u = tg.initDataUnsafe.user;
+          document.getElementById('username').textContent = u.username ? '@' + u.username : u.first_name;
+        }
+      }
+    });
+    function showMsg(msg) {
+      if (window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.showAlert) {
+        window.Telegram.WebApp.showAlert(msg);
+      } else {
+        alert(msg);
+      }
     }
-
     function updateUI() {
       document.getElementById('score').textContent = score.toLocaleString();
       document.getElementById('energyText').textContent = `${energy} / ${MAX_ENERGY}`;
       document.getElementById('energyBar').style.width = `${(energy / MAX_ENERGY) * 100}%`;
-
       const claimBtn = document.getElementById('claimBtn');
       if (score >= GOAL) {
         claimBtn.disabled = false;
@@ -221,13 +113,13 @@
       localStorage.setItem('bdc_score', score);
       localStorage.setItem('bdc_energy', energy);
     }
-
     document.getElementById('tapZone').addEventListener('pointerdown', (e) => {
       if (energy <= 0) return;
       score += 1;
       energy -= 1;
-      if (tg.HapticFeedback) tg.HapticFeedback.impactOccurred('light');
-
+      if (window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.HapticFeedback) {
+        window.Telegram.WebApp.HapticFeedback.impactOccurred('light');
+      }
       const floatEl = document.createElement('div');
       floatEl.className = 'float-num';
       floatEl.textContent = '+1';
@@ -237,44 +129,44 @@
       setTimeout(() => floatEl.remove(), 800);
       updateUI();
     });
-
     setInterval(() => {
       if (energy < MAX_ENERGY) {
         energy = Math.min(MAX_ENERGY, energy + 2);
         updateUI();
       }
     }, 1000);
-
     document.getElementById('claimBtn').addEventListener('click', () => {
       document.getElementById('claimModal').style.display = 'flex';
     });
-
     document.getElementById('inviteBtn').addEventListener('click', () => {
-      const botUrl = 'https://t.me';
+      const botUrl = 'https://' + 't.me/BrokeDegenTap_bot';
       const text = encodeURIComponent('Tap moths with me to farm free $BROKE NFTs on TON! 🐶💸');
-      tg.openTelegramLink(`https://t.me{encodeURIComponent(botUrl)}&text=${text}`);
+      const shareLink = 'https://' + 't.me/share/url?url=' + encodeURIComponent(botUrl) + '&text=' + text;
+      if (window.Telegram && window.Telegram.WebApp) {
+        window.Telegram.WebApp.openTelegramLink(shareLink);
+      } else {
+        window.open(shareLink, '_blank');
+      }
       score += 500;
       updateUI();
     });
-
     function closeModal() { document.getElementById('claimModal').style.display = 'none'; }
     function copyWallet() {
       const addr = document.getElementById('treasuryWallet').textContent;
       navigator.clipboard.writeText(addr);
-      tg.showAlert('Treasury wallet address copied!');
+      showMsg('Treasury wallet address copied!');
     }
     function submitClaim() {
       const w = document.getElementById('playerWallet').value.trim();
       if (!w || w.length < 20) {
-        tg.showAlert('Please paste a valid TON wallet address.');
+        showMsg('Please paste a valid TON wallet address.');
         return;
       }
       score -= GOAL;
       updateUI();
       closeModal();
-      tg.showAlert('Claim submitted! Once your 0.5 GRAM fee confirms on TON, your $BROKE NFT will be sent to ' + w.slice(0, 8) + '...');
+      showMsg('Claim submitted! Once your 0.5 GRAM fee confirms on TON, your $BROKE NFT will be sent to ' + w.slice(0, 8) + '...');
     }
-
     updateUI();
   </script>
 </body>
