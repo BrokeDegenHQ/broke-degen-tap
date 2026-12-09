@@ -4,11 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Broke Degen Tap — $BROKE</title>
-  <script>
-    var s = document.createElement('script');
-    s.src = 'https://' + 'telegram.org/js/telegram-web-app.js';
-    document.head.appendChild(s);
-  </script>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <style>
     :root { --bg: #0b132b; --card: #1c2541; --accent: #ffcc00; --accent2: #00b4d8; --text: #ffffff; --muted: #94a3b8; }
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
@@ -19,7 +15,7 @@
     .score-box { text-align: center; margin: 10px 0 18px; }
     .score-label { font-size: 13px; letter-spacing: 1px; color: var(--muted); text-transform: uppercase; }
     .score { font-size: 48px; font-weight: 900; color: var(--accent); text-shadow: 0 4px 18px rgba(255, 204, 0, 0.35); line-height: 1.1; }
-    .tap-zone { position: relative; width: 240px; height: 240px; border-radius: 50%; background: radial-gradient(circle, #0096c7 0%, #023e8a 100%); border: 6px solid var(--accent); box-shadow: 0 0 35px rgba(0, 180, 216, 0.45); display: flex; align-items: center; justify-content: center; cursor: pointer; transition: transform 0.06s ease; margin: 8px 0 22px; }
+    .tap-zone { position: relative; width: 240px; height: 240px; border-radius: 50%; background: radial-gradient(circle, #0096c7 0%, #023e8a 100%); border: 6px solid var(--accent); box-shadow: 0 0 35px rgba(0, 180, 216, 0.45); display: flex; align-items: center; justify-content: center; cursor: pointer; transition: transform 0.06s ease; margin: 8px 0 22px; touch-action: manipulation; }
     .tap-zone:active { transform: scale(0.94); }
     .tap-zone img { width: 88%; height: 88%; object-fit: cover; border-radius: 50%; pointer-events: none; }
     .fallback-emoji { font-size: 95px; display: none; }
@@ -34,11 +30,12 @@
     .btn-claim:disabled { background: #334155; color: #94a3b8; cursor: not-allowed; }
     .btn-secondary { background: var(--card); color: var(--text); border: 1px solid rgba(255,255,255,0.12); font-size: 14px; }
     .modal { display: none; position: fixed; inset: 0; background: rgba(5, 10, 24, 0.92); padding: 20px; align-items: center; justify-content: center; z-index: 99; }
-    .modal-card { background: var(--card); width: 100%; max-width: 400px; border-radius: 18px; padding: 20px; border: 1px solid rgba(255,255,255,0.12); }
+    .modal-card { background: var(--card); width: 100%; max-width: 400px; border-radius: 18px; padding: 20px; border: 1px solid rgba(255,255,255,0.12); max-height: 92vh; overflow-y: auto; }
     .modal-card h2 { margin: 0 0 8px; color: var(--accent); font-size: 20px; }
     .modal-card p { font-size: 13px; color: #cbd5e1; line-height: 1.45; }
-    .wallet-copy { background: #0f172a; padding: 10px; border-radius: 10px; font-family: monospace; font-size: 12px; word-break: break-all; color: var(--accent2); margin: 10px 0; border: 1px dashed var(--accent2); }
-    input { width: 100%; padding: 12px; border-radius: 10px; border: 1px solid #475569; background: #0f172a; color: #fff; font-size: 14px; margin: 8px 0 12px; }
+    .wallet-copy { background: #0f172a; padding: 10px; border-radius: 10px; font-family: monospace; font-size: 12px; word-break: break-all; color: var(--accent2); margin: 10px 0; border: 1px dashed var(--accent2); user-select: text; }
+    input { width: 100%; padding: 12px; border-radius: 10px; border: 1px solid #475569; background: #0f172a; color: #fff; font-size: 14px; margin: 8px 0 12px; user-select: text; }
+    #payStep { display: none; }
   </style>
 </head>
 <body>
@@ -62,111 +59,158 @@
     <div class="bar-bg"><div class="bar-fill" id="energyBar"></div></div>
   </div>
   <button class="btn btn-claim" id="claimBtn" disabled>Reach 5,000 Moths to Claim $BROKE NFT</button>
-  <button class="btn btn-secondary" id="inviteBtn">📢 Invite Friends (+500 Moths)</button>
+  <button class="btn btn-secondary" id="inviteBtn">📢 Invite Friends (+500 Moths each)</button>
+
   <div class="modal" id="claimModal">
     <div class="modal-card">
       <h2>🎉 Unlock 1 $BROKE NFT</h2>
-      <p>1. Send <strong>0.5 GRAM (TON)</strong> fee to the Broke Degen Treasury below (100% goes into buying $BROKE on Metaland):</p>
-      <div class="wallet-copy" id="treasuryWallet">UQAhIMp2rk3QHQXF9c8ETPZdhUQf3tLNEuF-LXr79043MgE-</div>
-      <button class="btn btn-secondary" onclick="copyWallet()">📋 Copy Treasury Address</button>
-      <p>2. Paste your TON wallet address below to receive your 1,000 $BROKE / NFT:</p>
+      <p>1. Paste the TON wallet address that should receive your NFT:</p>
       <input type="text" id="playerWallet" placeholder="UQ..." />
-      <button class="btn btn-claim" onclick="submitClaim()">✅ Confirm & Submit Claim</button>
-      <button class="btn btn-secondary" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-claim" id="startBtn">Get payment details</button>
+
+      <div id="payStep">
+        <p>2. Send <strong id="feeText">0.5</strong> TON to the treasury (it goes into buying $BROKE). <strong>You must include the comment below</strong>, or we can't match your payment:</p>
+        <div class="wallet-copy" id="treasuryWallet"></div>
+        <div class="wallet-copy" id="payCode"></div>
+        <button class="btn btn-secondary" onclick="copyText('treasuryWallet')">📋 Copy address</button>
+        <button class="btn btn-secondary" onclick="copyText('payCode')">📋 Copy comment</button>
+        <a id="payLink"><button class="btn btn-secondary">Open in wallet app</button></a>
+        <p>3. After sending, wait about 30 seconds and tap verify:</p>
+        <button class="btn btn-claim" id="verifyBtn">✅ I've paid — verify</button>
+      </div>
+      <button class="btn btn-secondary" onclick="closeModal()">Close</button>
     </div>
   </div>
+
   <script>
-    const GOAL = 5000;
-    const MAX_ENERGY = 1000;
-    let score = parseInt(localStorage.getItem('bdc_score') || '0', 10);
-    let energy = parseInt(localStorage.getItem('bdc_energy') || '1000', 10);
-    window.addEventListener('load', () => {
-      if (window.Telegram && window.Telegram.WebApp) {
-        const tg = window.Telegram.WebApp;
-        tg.expand();
-        tg.ready();
-        if (tg.initDataUnsafe && tg.initDataUnsafe.user) {
-          const u = tg.initDataUnsafe.user;
-          document.getElementById('username').textContent = u.username ? '@' + u.username : u.first_name;
-        }
-      }
-    });
-    function showMsg(msg) {
-      if (window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.showAlert) {
-        window.Telegram.WebApp.showAlert(msg);
-      } else {
-        alert(msg);
-      }
+    const API_URL = 'https://broke-degen-api.mg8nzn27d7.workers.dev';
+
+    const tg = window.Telegram && window.Telegram.WebApp;
+    const initData = tg ? tg.initData : '';
+    let score = 0, energy = 1000, max = 1000, goal = 5000, pending = 0, busy = false;
+
+    function showMsg(msg) { tg && tg.showAlert ? tg.showAlert(msg) : alert(msg); }
+
+    async function api(path, extra) {
+      const res = await fetch(API_URL + path, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ initData, ...extra }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || 'Something went wrong.');
+      return data;
     }
+
+    function applyServer(s) {
+      score = s.score + pending;
+      energy = Math.max(0, s.energy - pending);
+      max = s.max; goal = s.goal;
+      updateUI();
+    }
+
     function updateUI() {
       document.getElementById('score').textContent = score.toLocaleString();
-      document.getElementById('energyText').textContent = `${energy} / ${MAX_ENERGY}`;
-      document.getElementById('energyBar').style.width = `${(energy / MAX_ENERGY) * 100}%`;
-      const claimBtn = document.getElementById('claimBtn');
-      if (score >= GOAL) {
-        claimBtn.disabled = false;
-        claimBtn.textContent = '🎁 Claim 1 $BROKE NFT (0.5 GRAM Fee)';
+      document.getElementById('energyText').textContent = `${energy} / ${max}`;
+      document.getElementById('energyBar').style.width = `${(energy / max) * 100}%`;
+      const btn = document.getElementById('claimBtn');
+      if (score >= goal) {
+        btn.disabled = false;
+        btn.textContent = '🎁 Claim 1 $BROKE NFT';
       } else {
-        claimBtn.disabled = true;
-        claimBtn.textContent = `Reach 5,000 Moths to Claim (${(GOAL - score).toLocaleString()} left)`;
+        btn.disabled = true;
+        btn.textContent = `Reach ${goal.toLocaleString()} Moths to Claim (${(goal - score).toLocaleString()} left)`;
       }
-      localStorage.setItem('bdc_score', score);
-      localStorage.setItem('bdc_energy', energy);
     }
-    document.getElementById('tapZone').addEventListener('pointerdown', (e) => {
-      if (energy <= 0) return;
-      score += 1;
-      energy -= 1;
-      if (window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.HapticFeedback) {
-        window.Telegram.WebApp.HapticFeedback.impactOccurred('light');
+
+    async function flush() {
+      if (busy || pending === 0) return;
+      busy = true;
+      const n = pending;
+      pending = 0;
+      try {
+        const s = await api('/api/tap', { taps: n });
+        applyServer(s);
+      } catch (e) {
+        pending += n;
       }
-      const floatEl = document.createElement('div');
-      floatEl.className = 'float-num';
-      floatEl.textContent = '+1';
-      floatEl.style.left = `${e.clientX - 12}px`;
-      floatEl.style.top = `${e.clientY - 20}px`;
-      document.body.appendChild(floatEl);
-      setTimeout(() => floatEl.remove(), 800);
+      busy = false;
+    }
+    setInterval(flush, 1000);
+
+    window.addEventListener('load', async () => {
+      if (tg) {
+        tg.expand();
+        tg.ready();
+        const u = tg.initDataUnsafe && tg.initDataUnsafe.user;
+        if (u) document.getElementById('username').textContent = u.username ? '@' + u.username : u.first_name;
+      }
+      if (!initData) { showMsg('Open this game from the Telegram bot to play.'); return; }
+      try { applyServer(await api('/api/state')); }
+      catch (e) { showMsg(e.message); }
+    });
+
+    document.getElementById('tapZone').addEventListener('pointerdown', (e) => {
+      if (energy <= 0 || !initData) return;
+      score += 1; energy -= 1; pending += 1;
+      if (tg && tg.HapticFeedback) tg.HapticFeedback.impactOccurred('light');
+      const f = document.createElement('div');
+      f.className = 'float-num';
+      f.textContent = '+1';
+      f.style.left = `${e.clientX - 12}px`;
+      f.style.top = `${e.clientY - 20}px`;
+      document.body.appendChild(f);
+      setTimeout(() => f.remove(), 800);
       updateUI();
     });
-    setInterval(() => {
-      if (energy < MAX_ENERGY) {
-        energy = Math.min(MAX_ENERGY, energy + 2);
-        updateUI();
-      }
-    }, 1000);
+
+    setInterval(() => { if (energy < max) { energy = Math.min(max, energy + 2); updateUI(); } }, 1000);
+
     document.getElementById('claimBtn').addEventListener('click', () => {
       document.getElementById('claimModal').style.display = 'flex';
     });
+
     document.getElementById('inviteBtn').addEventListener('click', () => {
-      const botUrl = 'https://' + 't.me/BrokeDegenTap_bot';
+      const u = tg && tg.initDataUnsafe && tg.initDataUnsafe.user;
+      const botUrl = 'https://t.me/BrokeDegenTap_bot' + (u ? '?startapp=ref_' + u.id : '');
       const text = encodeURIComponent('Tap moths with me to farm free $BROKE NFTs on TON! 🐶💸');
-      const shareLink = 'https://' + 't.me/share/url?url=' + encodeURIComponent(botUrl) + '&text=' + text;
-      if (window.Telegram && window.Telegram.WebApp) {
-        window.Telegram.WebApp.openTelegramLink(shareLink);
-      } else {
-        window.open(shareLink, '_blank');
-      }
-      score += 500;
-      updateUI();
+      const link = 'https://t.me/share/url?url=' + encodeURIComponent(botUrl) + '&text=' + text;
+      tg ? tg.openTelegramLink(link) : window.open(link, '_blank');
     });
+
     function closeModal() { document.getElementById('claimModal').style.display = 'none'; }
-    function copyWallet() {
-      const addr = document.getElementById('treasuryWallet').textContent;
-      navigator.clipboard.writeText(addr);
-      showMsg('Treasury wallet address copied!');
+
+    function copyText(id) {
+      navigator.clipboard.writeText(document.getElementById(id).textContent);
+      showMsg('Copied!');
     }
-    function submitClaim() {
-      const w = document.getElementById('playerWallet').value.trim();
-      if (!w || w.length < 20) {
-        showMsg('Please paste a valid TON wallet address.');
-        return;
-      }
-      score -= GOAL;
-      updateUI();
-      closeModal();
-      showMsg('Claim submitted! Once your 0.5 GRAM fee confirms on TON, your $BROKE NFT will be sent to ' + w.slice(0, 8) + '...');
-    }
+
+    document.getElementById('startBtn').addEventListener('click', async () => {
+      const wallet = document.getElementById('playerWallet').value.trim();
+      try {
+        const r = await api('/api/claim/start', { wallet });
+        const ton = Number(r.feeNano) / 1e9;
+        document.getElementById('feeText').textContent = ton;
+        document.getElementById('treasuryWallet').textContent = r.treasury;
+        document.getElementById('payCode').textContent = r.code;
+        document.getElementById('payLink').href = `ton://transfer/${r.treasury}?amount=${r.feeNano}&text=${r.code}`;
+        document.getElementById('payStep').style.display = 'block';
+      } catch (e) { showMsg(e.message); }
+    });
+
+    document.getElementById('verifyBtn').addEventListener('click', async () => {
+      try {
+        const r = await api('/api/claim/verify');
+        if (r.paid) {
+          applyServer(await api('/api/state'));
+          closeModal();
+          showMsg('Payment confirmed! Your NFT will be sent to your wallet shortly.');
+        } else {
+          showMsg("Payment not found yet. Make sure you included the comment, wait a minute, and try again.");
+        }
+      } catch (e) { showMsg(e.message); }
+    });
+
     updateUI();
   </script>
 </body>
